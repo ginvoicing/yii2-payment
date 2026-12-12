@@ -1,12 +1,14 @@
 {
     "name": "ginvoicing/yii2-payment",
-    "description": "This extension allows yii2 to pull currency from different providers. Cache them in database for further use.",
+    "description": "Pluggable payment gateway component for Yii2: create orders, verify returns, handle webhooks and record offline (UPI, bank transfer) payments behind one idempotent API.",
     "keywords": [
         "yii2",
-        "currency",
-        "api",
+        "payment",
         "gateway",
-        "payment"
+        "razorpay",
+        "webhook",
+        "upi",
+        "orders"
     ],
     "type": "yii2-extension",
     "license": "MIT",
@@ -22,25 +24,18 @@
         }
     ],
     "require": {
-        "php": "^8.1",
+        "php": "^8.3",
         "ext-json": "*",
         "ext-curl": "*",
-        "razorpay/razorpay": "^2.8"
+        "yiisoft/yii2": "^2.0.55",
+        "razorpay/razorpay": "^2.9.3"
     },
     "require-dev": {
-        "yiisoft/yii2": "dev-master",
-        "phpunit/phpunit": "~9.5.0",
-        "codeception/codeception": "^5.0.0",
-        "codeception/lib-innerbrowser": "^4.0 || ^3.0 || ^1.1",
-        "codeception/module-asserts": "^3.0 || ^1.1",
-        "codeception/module-yii2": "dev-master",
-        "codeception/module-filesystem": "^3.0 || ^2.0 || ^1.1",
-        "codeception/verify": "^3.0 || ^2.2",
-        "symfony/browser-kit": "^6.0 || >=2.7 <=4.2.4",
-        "codeception/specify": "^0.4.6",
-        "phpro/grumphp": "^1.0.0",
-        "yiisoft/yii2-coding-standards": "~2.0.0",
-        "codeception/assert-throws": "^1.1"
+        "codeception/codeception": "^5.4",
+        "codeception/module-asserts": "^3.3",
+        "codeception/module-yii2": "^2.0.5",
+        "phpro/grumphp": "^2.0",
+        "yiisoft/yii2-coding-standards": "^3.0"
     },
     "autoload": {
         "psr-4": {
@@ -51,8 +46,7 @@
         "allow-plugins": {
             "yiisoft/yii2-composer": true,
             "phpro/grumphp": true
-        },
-        "classmap-authoritative": true
+        }
     },
     "repositories": [
         {
@@ -66,6 +60,12 @@
         ],
         "post-update-cmd": [
             "([ $COMPOSER_DEV_MODE -eq 0 ] || vendor/bin/phpcs --config-set installed_paths ../../yiisoft/yii2-coding-standards/)"
-        ]
+        ],
+        "test": "vendor/bin/codecept run unit"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "yii\\payment\\tests\\": "tests/_support"
+        }
     }
 }

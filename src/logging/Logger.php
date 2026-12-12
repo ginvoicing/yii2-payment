@@ -83,5 +83,4 @@ class Logger extends BaseObject implements LoggerInterface
 
         return false;
     }
-
 }

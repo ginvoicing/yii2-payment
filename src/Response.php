@@ -4,7 +4,6 @@ namespace yii\payment;
 
 final class Response
 {
-
     private array $_raw = [];
     private string $_paymentId;
     private float $_amount = 0;
@@ -118,5 +117,51 @@ final class Response
     public function getError(): string|null
     {
         return $this->_error;
+    }
+
+    /** @var string|null Gateway order id this payment belongs to. */
+    private string|null $_orderId = null;
+
+    /** @var string|null Payment method as the gateway names it (upi, card, bank_transfer ...). */
+    private string|null $_method = null;
+
+    /** @var bool True when this payment was already recorded as paid before this call. */
+    private bool $_replay = false;
+
+    public function getOrderId(): string|null
+    {
+        return $this->_orderId;
+    }
+
+    public function setOrderId(string|null $orderId): Response
+    {
+        $this->_orderId = $orderId;
+        return $this;
+    }
+
+    public function getMethod(): string|null
+    {
+        return $this->_method;
+    }
+
+    public function setMethod(string|null $method): Response
+    {
+        $this->_method = $method;
+        return $this;
+    }
+
+    /**
+     * True when the same payment had already been recorded as paid: the caller must not apply its business effect
+     * (upgrade, shipment ...) a second time.
+     */
+    public function isReplay(): bool
+    {
+        return $this->_replay;
+    }
+
+    public function setReplay(bool $replay): Response
+    {
+        $this->_replay = $replay;
+        return $this;
     }
 }
