@@ -80,13 +80,10 @@ class Gateway extends Component
         }
 
         if ($this->logging !== false && $this->_logger === null) {
-            if (
-                !isset($this->logging['connection']) || empty($this->logging['connection'])
-                || (is_array($this->logging['connection']) && count((array) $this->logging['connection']) === 0)
-            ) {
+            if (empty($this->logging['connection'])) {
                 throw new InvalidConfigException('For logging, you must have to provide db connection.');
             }
-            if (!isset($this->logging['class']) || empty($this->logging['class'])) {
+            if (empty($this->logging['class'])) {
                 $this->logging['class'] = Logger::class;
             }
             $this->_logger = \Yii::createObject($this->logging);
@@ -117,12 +114,12 @@ class Gateway extends Component
             $this->logResponse($response);
             return $response;
         } catch (BadRequest $e) {
-            $response = @unserialize($e->getMessage(), ['allowed_classes' => [Response::class]]);
-            if ($response instanceof Response) {
-                $this->logResponse($response);
-                throw new BadRequest($response->getError());
+            $response = $e->getResponse();
+            if ($response === null) {
+                throw $e;
             }
-            throw $e;
+            $this->logResponse($response);
+            throw new BadRequest((string) $response->getError(), $e->getCode(), $e, $response);
         }
     }
 

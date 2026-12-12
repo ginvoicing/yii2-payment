@@ -38,7 +38,7 @@ class Manual extends Base implements OrderProviderInterface, OfflineProviderInte
         $response->setAmount((float) $payment->amount);
         $response->setMethod($payment->method);
         $response->setContactEmail(null);
-        $response->setContactPhone('');
+        $response->setContactPhone(null);
         $response->setProvider(static::class);
         $response->setStatus(Status::SUCCESS->value);
         return $response;

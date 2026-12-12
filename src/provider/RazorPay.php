@@ -43,17 +43,18 @@ class RazorPay extends Base implements
      */
     public function process(string $paymentReference): Response
     {
-        $payment = $this->api()->fetchPayment($paymentReference);
+        $this->requireCredentials();
+        $payment = $this->fetchPayment($paymentReference);
 
         $responseObject = $this->describe($payment);
         $responseObject->setContactEmail(null);
-        $responseObject->setStatus(
-            in_array($payment['status'] ?? '', ['authorized', 'captured'], true) ? Status::SUCCESS->value : Status::FAILED->value
-        );
+        $status = (string) ($payment['status'] ?? '');
+        $responseObject->setStatus(in_array($status, ['authorized', 'captured'], true) ? Status::SUCCESS->value : Status::FAILED->value);
 
-        if (strtoupper($payment['status'] ?? '') === Status::FAILED->value) {
-            $responseObject->setError((string) ($payment['error_description'] ?? 'Payment failed.'));
-            throw new BadRequest(serialize($responseObject));
+        if (strtoupper($status) === Status::FAILED->value) {
+            $error = (string) ($payment['error_description'] ?? 'Payment failed.');
+            $responseObject->setError($error);
+            throw new BadRequest($error, 0, null, $responseObject);
         }
         return $responseObject;
     }
@@ -200,9 +201,19 @@ class RazorPay extends Base implements
         $response->setAmount((float) ($payment['amount'] ?? 0));
         $response->setCurrency($payment['currency'] ?? null);
         $response->setContactEmail($payment['email'] ?? null);
-        $response->setContactPhone((string) ($payment['contact'] ?? ''));
+        $response->setContactPhone(isset($payment['contact']) ? (string) $payment['contact'] : null);
         $response->setMethod($payment['method'] ?? null);
         $response->setProvider(static::class);
         return $response;
+    }
+
+    /**
+     * Fetches the payment from the Razorpay API. A seam: tests and subclasses may replace it.
+     *
+     * @return array<string,mixed> Payment attributes as returned by Razorpay.
+     */
+    protected function fetchPayment(string $paymentReference): array
+    {
+        return $this->api()->fetchPayment($paymentReference);
     }
 }

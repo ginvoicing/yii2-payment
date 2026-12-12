@@ -32,7 +32,7 @@ abstract class Base implements AvailabilityInterface
      */
     public ?array $currencies = null;
 
-    protected $_attributes;
+    protected array $_attributes = [];
 
     protected array $responseCodesMap = [];
 
@@ -56,7 +56,7 @@ abstract class Base implements AvailabilityInterface
 
     public function getName(): string
     {
-        return get_class($this);
+        return static::class;
     }
 
     /**

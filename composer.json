@@ -27,13 +27,16 @@
         "php": "^8.3",
         "ext-json": "*",
         "ext-curl": "*",
-        "yiisoft/yii2": "^2.0.55",
-        "razorpay/razorpay": "^2.9.3"
+        "yiisoft/yii2": "^2.0.54",
+        "razorpay/razorpay": "^2.9"
     },
     "require-dev": {
-        "codeception/codeception": "^5.4",
-        "codeception/module-asserts": "^3.3",
+        "phpunit/phpunit": "^12.0",
+        "codeception/codeception": "^5.3",
+        "codeception/lib-innerbrowser": "^4.0",
+        "codeception/module-asserts": "^3.2",
         "codeception/module-yii2": "^2.0.5",
+        "codeception/assert-throws": "^1.5",
         "phpro/grumphp": "^2.0",
         "yiisoft/yii2-coding-standards": "^3.0"
     },
@@ -65,6 +68,7 @@
     },
     "autoload-dev": {
         "psr-4": {
+            "data\\": "tests/_data/",
             "yii\\payment\\tests\\": "tests/_support"
         }
     }

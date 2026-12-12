@@ -49,7 +49,7 @@ class LegacyProcessTest extends PaymentTestCase
     {
         $this->razorpay->addPayment('pay_1', ['order_id' => 'order_1', 'status' => 'captured', 'amount' => 100, 'currency' => 'INR', 'contact' => null]);
 
-        $this->assertSame('', $this->gateway()->process('razorpay', 'pay_1')->getContactPhone());
+        $this->assertNull($this->gateway()->process('razorpay', 'pay_1')->getContactPhone());
     }
 
     public function testUnknownProvider(): void
