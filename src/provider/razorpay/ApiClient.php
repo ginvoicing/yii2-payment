@@ -3,7 +3,7 @@
 namespace yii\payment\provider\razorpay;
 
 /**
- * The two Razorpay API calls the provider needs. A seam: production uses {@see SdkApiClient}, tests use a fake, so
+ * The Razorpay API calls the provider needs. A seam: production uses {@see SdkApiClient}, tests use a fake, so
  * no test ever reaches the network.
  */
 interface ApiClient
@@ -18,4 +18,10 @@ interface ApiClient
      * @return array<string,mixed> The payment (id, order_id, status, amount, currency, method, contact ...).
      */
     public function fetchPayment(string $paymentId): array;
+
+    /**
+     * @return array<int,array<string,mixed>> Every payment attempt made against the order, each as {@see fetchPayment()}
+     *                                        returns it.
+     */
+    public function fetchOrderPayments(string $orderId): array;
 }

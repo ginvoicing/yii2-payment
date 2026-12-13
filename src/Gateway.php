@@ -176,7 +176,55 @@ class Gateway extends Component
 
         $response = $provider->verifyReturn($payload);
         $this->logResponse($response);
+        $this->settle($gatewayName, $response, $records);
 
+        return $response;
+    }
+
+    /**
+     * Asks the gateway whether an order has been paid, for the case where neither the browser nor a webhook told us
+     * (the customer closed the page after paying). Applies a captured payment exactly as {@see verifyReturn()} does,
+     * so it is safe to run repeatedly and alongside the browser and webhook.
+     *
+     * @param array<string,string|null> $apiCredentials See {@see process()}.
+     * @return Response|null SUCCESS (check {@see Response::isReplay()}), PENDING, or null when nobody has paid yet.
+     * @throws UnknownOrder When no saved order matches.
+     * @throws PaymentMismatch When the paid amount or currency differs from the order.
+     * @throws DuplicateReference When the payment already belongs to another order.
+     * @throws OrderAlreadyPaid When the order was paid with a different payment.
+     * @throws UnsupportedOperation When the provider cannot look up an order.
+     */
+    public function reconcileOrder(string $gatewayName, string $orderRef, array $apiCredentials = []): ?Response
+    {
+        $records = $this->recordStore();
+        $provider = $this->provider($gatewayName, $apiCredentials);
+        if (!$provider instanceof ReconcilerInterface) {
+            throw new UnsupportedOperation("Provider \"$gatewayName\" cannot look up an order.");
+        }
+        if ($records->findByOrder($gatewayName, $orderRef) === null) {
+            throw new UnknownOrder("Order \"$orderRef\" is not known.");
+        }
+
+        $response = $provider->reconcileOrder($orderRef);
+        if ($response !== null) {
+            $this->logResponse($response);
+            $this->settle($gatewayName, $response, $records);
+        }
+
+        return $response;
+    }
+
+    /**
+     * Saves what a verified gateway response says about an order: a captured payment marks it paid once, a failed one
+     * is recorded, a pending one changes nothing.
+     *
+     * @throws UnknownOrder
+     * @throws PaymentMismatch
+     * @throws DuplicateReference
+     * @throws OrderAlreadyPaid
+     */
+    private function settle(string $gatewayName, Response $response, RecordStoreInterface $records): void
+    {
         $orderRef = (string) $response->getOrderId();
         $record = $records->findByOrder($gatewayName, $orderRef);
         if ($record === null) {
@@ -198,8 +246,6 @@ class Gateway extends Component
         } elseif ($response->getStatus() === Status::FAILED->value) {
             $records->markFailed($gatewayName, $orderRef, $response->getPaymentId(), $response->getRaw());
         }
-
-        return $response;
     }
 
     /**

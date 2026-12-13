@@ -27,4 +27,10 @@ final class SdkApiClient implements ApiClient
     {
         return (new Api($this->apiKey, $this->apiSecret))->payment->fetch($paymentId)->toArray();
     }
+
+    /** {@inheritdoc} */
+    public function fetchOrderPayments(string $orderId): array
+    {
+        return (new Api($this->apiKey, $this->apiSecret))->order->fetch($orderId)->payments()->toArray()['items'] ?? [];
+    }
 }
