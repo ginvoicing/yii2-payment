@@ -207,6 +207,10 @@ if (!$response->isReplay()) {
 }
 ```
 
+A grant that costs the payer nothing (a 100% discount) is recorded with the method `OfflinePayment::METHOD_COMPLIMENTARY`
+(`complimentary`) and an amount of `0`: the only payment allowed to be zero, and it must be zero. The order keeps its price,
+so the record shows what was waived. It still needs a unique reference.
+
 Saving the same reference for the same order twice is a replay. The same reference for **another** order throws
 `DuplicateReference`; a different reference for an order already paid throws `OrderAlreadyPaid`.
 

@@ -125,6 +125,49 @@ class ManualPaymentTest extends PaymentTestCase
         $this->payment('man_x', 'UTR1', 0);
     }
 
+    public function testZeroIsRefusedForAnyOtherMethod(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->payment('man_x', 'UTR1', 0, 'upi');
+    }
+
+    public function testNegativeAmountIsRefusedEvenWhenComplimentary(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->payment('man_x', 'FREE1', -100, OfflinePayment::METHOD_COMPLIMENTARY);
+    }
+
+    public function testComplimentaryMustBeExactlyZero(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->payment('man_x', 'FREE1', 100, OfflinePayment::METHOD_COMPLIMENTARY);
+    }
+
+    public function testComplimentaryPaymentIsPaidForZeroAndTheOrderKeepsItsPrice(): void
+    {
+        $orderRef = $this->manualOrder(517100);
+
+        $response = $this->gateway()->recordPayment('manual', $this->payment($orderRef, 'FREE-launch-1', 0, OfflinePayment::METHOD_COMPLIMENTARY));
+
+        $this->assertSame(Status::SUCCESS->value, $response->getStatus());
+        $record = $this->gateway()->findRecord('manual', $orderRef);
+        $this->assertSame(RecordStatus::PAID, $record->status);
+        $this->assertSame(517100, $record->amount, 'The price that was waived.');
+        $this->assertSame(0, $record->paidAmount);
+        $this->assertSame('complimentary', $record->method);
+    }
+
+    public function testComplimentaryReferenceIsUniqueLikeAnyOther(): void
+    {
+        $first = $this->manualOrder();
+        $second = $this->manualOrder();
+        $this->gateway()->recordPayment('manual', $this->payment($first, 'FREE-1', 0, OfflinePayment::METHOD_COMPLIMENTARY));
+
+        $this->assertTrue($this->gateway()->recordPayment('manual', $this->payment($first, 'FREE-1', 0, OfflinePayment::METHOD_COMPLIMENTARY))->isReplay());
+        $this->expectException(\yii\payment\exceptions\DuplicateReference::class);
+        $this->gateway()->recordPayment('manual', $this->payment($second, 'FREE-1', 0, OfflinePayment::METHOD_COMPLIMENTARY));
+    }
+
     public function testMethodAndReferenceHaveALengthLimit(): void
     {
         $this->expectException(InvalidArgumentException::class);
