@@ -1,8 +1,9 @@
 name: CI
 
+# Runs on every push to any branch: a pull request's branch is tested by its own pushes, and merging into main is a push
+# too, so main is tested again. No pull_request trigger: it would run the same commits a second time.
 on:
     push:
-    pull_request:
 
 jobs:
     # The suite is offline: the Razorpay API is replaced by a fake, so no secrets are needed.
