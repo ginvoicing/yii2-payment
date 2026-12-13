@@ -184,6 +184,21 @@ public function actionRazorpayWebhook()
 
 Browser return and webhook can both arrive, in either order: the second one is a replay.
 
+### 3c. Reconcile an order nobody reported (server, scheduled)
+
+A customer can pay and close the page, and a webhook can be missed. Run this for orders that are still open after a
+few minutes:
+
+```php
+$response = Yii::$app->payment->reconcileOrder('razorpay', $orderRef);
+// null: nobody has paid (failed attempts do not close the order)
+// PENDING: authorized, not captured yet
+// SUCCESS: captured; $response->isReplay() is true when it was already recorded
+```
+
+It records a captured payment exactly like `verifyReturn` (same amount and currency check, same once-only rule), so it
+is safe to run repeatedly and alongside the browser return and the webhook.
+
 ## Offline payment (UPI, bank transfer, cash)
 
 ```php
@@ -238,6 +253,7 @@ Implement the interfaces that match what your gateway can do, and register the c
 | `OrderProviderInterface::createOrder()` | gateways that need an order before payment |
 | `ReturnVerifierInterface::verifyReturn()` | checking the browser's return |
 | `WebhookProviderInterface::parseWebhook()` | verifying a webhook and mapping it to a `PaymentEvent` |
+| `ReconcilerInterface::reconcileOrder()` | asking the gateway whether an order was paid |
 | `OfflineProviderInterface::recordPayment()` | money recorded by a person |
 | `ProviderInterface::process()` | legacy "fetch a payment by id" |
 | `AvailabilityInterface` | countries and currencies it may be offered for (implemented by `Base`) |

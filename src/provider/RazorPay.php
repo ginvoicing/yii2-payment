@@ -15,6 +15,7 @@ use yii\payment\OrderProviderInterface;
 use yii\payment\ProviderInterface;
 use yii\payment\provider\razorpay\ApiClient;
 use yii\payment\provider\razorpay\SdkApiClient;
+use yii\payment\ReconcilerInterface;
 use yii\payment\Response;
 use yii\payment\ReturnVerifierInterface;
 use yii\payment\WebhookProviderInterface;
@@ -29,6 +30,7 @@ class RazorPay extends Base implements
     ProviderInterface,
     OrderProviderInterface,
     ReturnVerifierInterface,
+    ReconcilerInterface,
     WebhookProviderInterface
 {
     /** @var bool Ask Razorpay to capture the payment as soon as it is authorized (recommended). */
@@ -94,6 +96,23 @@ class RazorPay extends Base implements
             ],
             $order
         );
+    }
+
+    /** {@inheritdoc} */
+    public function reconcileOrder(string $orderRef): ?Response
+    {
+        $pending = null;
+        foreach ($this->api()->fetchOrderPayments($orderRef) as $payment) {
+            $status = $payment['status'] ?? '';
+            if ($status === 'captured') {
+                return $this->describe($payment)->setStatus(Status::SUCCESS->value);
+            }
+            if ($status === 'authorized') {
+                $pending ??= $this->describe($payment)->setStatus(Status::PENDING->value);
+            }
+        }
+
+        return $pending;
     }
 
     /** {@inheritdoc} */

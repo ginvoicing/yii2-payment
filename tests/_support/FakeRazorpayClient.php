@@ -37,6 +37,11 @@ final class FakeRazorpayClient implements ApiClient
     /**
      * @param array<string,mixed> $payment Razorpay payment entity fields to serve; id is set from `$paymentId`.
      */
+    public function fetchOrderPayments(string $orderId): array
+    {
+        return array_values(array_filter($this->payments, static fn(array $p): bool => ($p['order_id'] ?? null) === $orderId));
+    }
+
     public function addPayment(string $paymentId, array $payment): void
     {
         $this->payments[$paymentId] = ['id' => $paymentId] + $payment;
